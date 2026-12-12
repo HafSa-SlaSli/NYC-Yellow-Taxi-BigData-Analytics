@@ -1,0 +1,71 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# =========================
+# Secrets / credentials
+# =========================
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.pfx
+*.crt
+
+secrets/
+credentials/
+.databrickscfg
+
+# =========================
+# Jupyter
+# =========================
+.ipynb_checkpoints/
+
+# =========================
+# Large / raw datasets
+# =========================
+data/*.parquet
+data/*.csv
+data/*.json
+data/*.zip
+data/*.gz
+
+# Geospatial raw files
+data/*.shp
+data/*.shx
+data/*.dbf
+data/*.prj
+data/*.geojson
+
+# Keep documentation and small samples
+!data/README.md
+!data/sample_*.csv
+
+# =========================
+# Logs / temporary files
+# =========================
+*.log
+*.tmp
+*.temp
+
+# =========================
+# OS files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# IDE
+# =========================
+.vscode/
+.idea/
