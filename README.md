@@ -1,170 +1,391 @@
 # NYC Yellow Taxi Big Data Analytics
 
-End-to-end Big Data analytics project based on the **NYC TLC Yellow Taxi dataset — January 2024**.
+End-to-end Big Data analytics project based on **NYC Yellow Taxi January 2024 data**, implemented with Microsoft Azure, Azure Databricks, Apache Spark, Hadoop MapReduce, Delta Lake, Event Hubs, H3 and MLflow.
 
-This project demonstrates how a large real-world mobility dataset can be transformed from raw data into reliable analytics, geospatial insights, machine learning predictions, and an interactive dashboard.
+The project covers the complete lifecycle of a Big Data system: ingestion, storage, data quality, distributed processing, streaming, geospatial analytics, Machine Learning, visualization and FinOps.
+
+---
 
 ## Project Overview
 
-The dataset contains:
+The objective of this project is to design and validate a complete Big Data pipeline capable of processing and analyzing millions of NYC Yellow Taxi trips.
 
-- **2,964,624 taxi trips**
-- **19 original features**
-- Pickup and dropoff timestamps
-- Trip distance
-- Pickup and dropoff zones
-- Passenger information
-- Fare and payment information
+The workflow includes:
 
-The objective was to design and implement a complete Big Data pipeline using cloud and distributed computing technologies.
+- Cloud data ingestion and storage
+- Medallion architecture: Bronze, Silver and Gold
+- Data quality validation and Quarantine
+- Distributed processing with Apache Spark
+- Hadoop MapReduce vs Spark benchmarking
+- Event-driven processing with Azure Event Hubs
+- Spark Structured Streaming
+- H3 geospatial analysis
+- Taxi demand prediction with Spark ML
+- Experiment tracking with MLflow
+- Databricks AI/BI dashboards
+- Cloud cost monitoring and FinOps practices
 
-## Architecture
+---
 
-The project follows a **Medallion Architecture**:
+## Global Architecture
 
-**Raw Data → Bronze → Data Quality → Silver → Gold → Analytics & Dashboard**
+![NYC Yellow Taxi Big Data Architecture](figures/01_architecture_big_data.png)
 
-Additional components were integrated for:
+The architecture is built around an Azure Databricks Lakehouse and follows a Medallion approach:
 
-- Batch processing
-- Distributed processing
-- Real-time streaming
-- Geospatial analytics
+```text
+NYC Yellow Taxi Data
+        |
+        v
+Azure Data Lake Storage
+        |
+        v
+      Bronze
+        |
+        v
+Data Quality + Quarantine
+        |
+        v
+      Silver
+        |
+        v
+       Gold
+        |
+        +--------------------+
+        |                    |
+        v                    v
+ Geospatial / H3      Machine Learning
+        |                    |
+        +---------+----------+
+                  |
+                  v
+         Databricks AI/BI
+```
+
+A separate streaming proof of concept validates:
+
+```text
+Historical Taxi Events
+        |
+        v
+Azure Event Hubs
+        |
+        v
+Spark Structured Streaming
+        |
+        v
+Delta Table + 5-second windows
+```
+
+---
+
+## Dataset
+
+The project uses the official **NYC TLC Yellow Taxi Trip Records – January 2024**.
+
+### Initial dataset
+
+| Metric | Value |
+|---|---:|
+| Raw records | **2,964,624** |
+| Columns | **19** |
+| Format | Apache Parquet |
+| Period | January 2024 |
+
+The raw dataset is not stored in this repository because of its size.
+
+---
+
+## Medallion Architecture
+
+### Bronze
+
+The Bronze layer preserves the source data with minimal transformation.
+
+Purpose:
+
+- Raw-data traceability
+- Reproducibility
+- Initial cloud storage
+- Recovery capability
+
+### Data Quality and Quarantine
+
+Quality rules separate technically valid rows from invalid records.
+
+| Layer | Records |
+|---|---:|
+| Bronze | **2,964,624** |
+| Silver | **2,963,736** |
+| Quarantine | **888** |
+| Preserved data | **≈ 99.97%** |
+
+The Quarantine layer keeps invalid records instead of silently deleting them.
+
+### Silver
+
+The Silver layer contains cleaned and standardized data ready for analytical processing.
+
+### Gold
+
+Gold tables provide business-oriented aggregations used by:
+
+- Spark SQL
+- Geospatial analysis
 - Machine Learning
-- Experiment tracking
-- Data visualization
-- Cloud cost optimization
+- Databricks AI/BI dashboards
 
-## Data Quality
-
-The raw dataset contains **2,964,624 records**.
-
-After applying data quality rules:
-
-- **2,963,736 records** were preserved in the Silver layer
-- **888 technically invalid records** were placed in Quarantine
-- **99.97% of the original dataset** was preserved
-
-The Quarantine layer keeps rejected records with an explicit reason instead of silently deleting them.
+---
 
 ## Hadoop MapReduce vs Apache Spark
 
-The same hourly aggregation was executed with Hadoop MapReduce and Apache Spark on the same Azure virtual machine.
+The same hourly aggregation workload was executed using Hadoop MapReduce and Apache Spark on the same experimental VM environment and Silver dataset.
 
-| Engine | Execution Time |
+![Hadoop vs Spark Benchmark](figures/02_hadoop_vs_spark.png)
+
+| Framework | Real execution time |
 |---|---:|
-| Hadoop MapReduce | 37.784 s |
-| Apache Spark | 14.919 s |
+| Hadoop MapReduce | **37.784 s** |
+| Apache Spark | **14.919 s** |
 
-In this experiment, **Spark was approximately 2.53× faster than MapReduce**.
+Observed speedup:
 
-This result is specific to the workload and infrastructure used in this project.
+**Spark ≈ 2.53× faster than Hadoop MapReduce in this experiment.**
 
-## Streaming Pipeline
+This result is specific to the tested workload and single-VM experimental environment and should not be interpreted as a universal benchmark.
 
-A near-real-time streaming architecture was implemented using:
+---
 
-**Python Producer → Azure Event Hubs → Kafka API → Spark Structured Streaming → Delta Lake**
+## Streaming with Azure Event Hubs
 
-A demonstration stream of **50 events** was successfully processed:
+A streaming proof of concept was implemented using:
 
-- 50 events sent
-- 50 events received
-- 50 records persisted in Delta
-- 0 server errors
+**Azure Event Hubs → Spark Structured Streaming → Delta Lake**
 
-Time-window aggregations were also tested using 5-second windows.
+![Streaming Validation](figures/03_streaming_event_hubs.png)
 
-## Geospatial Analytics
+Validation results:
 
-The project uses official NYC Taxi Zones and **H3 spatial indexing**.
+- **50 historical taxi events** replayed
+- **50 incoming messages** observed in Event Hubs
+- **50 events** processed by Spark Structured Streaming
+- Event-time processing
+- **5-second windows**
+- Window distribution: **8 + 16 + 15 + 11 = 50**
+- No server error observed during validation
 
-The analysis includes:
+The experiment validates the streaming architecture; it is not intended as a production-scale throughput benchmark.
 
-- Pickup demand by geographic zone
-- Spatial demand distribution
-- Origin–Destination flows
+---
+
+## Geospatial Analysis with H3
+
+Official TLC Taxi Zones were prepared and spatially indexed using **H3**.
+
+![H3 Geospatial Analysis](figures/04_geospatial_h3.png)
+
+Key results:
+
+- **263 Taxi Zones**
 - H3 spatial indexing
-- More than **25,000 origin–destination pairs**
+- Borough and Taxi Zone enrichment
+- Pickup-demand analysis
+- Origin–destination analysis
+- Spatial demand visualization
 
-The analysis is performed at the Taxi Zone level rather than using individual taxi GPS trajectories.
+The map represents demand at Taxi Zone level using representative geographic points. It does not represent individual taxi GPS trajectories.
 
-## Machine Learning
+---
 
-A demand forecasting pipeline was implemented with **Spark ML** and tracked using **MLflow**.
+## Machine Learning — Demand Prediction
 
-The objective is to predict the number of taxi pickups for a given zone and hour.
+The Machine Learning objective is to predict the:
 
-Final model:
+**number of taxi pickups per zone and per hour.**
 
-**Linear Regression + business post-processing**
+### Feature Engineering
 
-Final test metrics:
+The main features include:
 
-| Metric | Result |
+- `lag_1`
+- `lag_24`
+- `lag_168`
+- `rolling_mean_24`
+- Weekend indicator
+- Cyclical time features
+- Taxi Zone encoding
+
+Temporal features are constructed using past observations only to reduce data leakage risk.
+
+### Temporal Split
+
+The dataset is split chronologically instead of randomly:
+
+| Split | Period / Size |
+|---|---|
+| Train | Before January 25 — **107,304 rows** |
+| Validation | January 25–27 — **18,936 rows** |
+| Test | January 28–31 — **25,248 rows** |
+
+---
+
+## Model Comparison
+
+The following approaches were evaluated:
+
+- Lag-24 baseline
+- Linear Regression
+- Random Forest
+- Gradient-Boosted Trees (GBT)
+
+![Model Comparison](figures/06_ml_model_comparison_rmse.png)
+
+### Raw test performance
+
+| Model | RMSE ↓ | MAE ↓ | R² ↑ |
+|---|---:|---:|---:|
+| Linear Regression | **10.2651** | 3.6380 | **0.9558** |
+| GBT | 10.4834 | **3.0997** | 0.9539 |
+| Random Forest | 11.6051 | 3.1913 | 0.9435 |
+| Lag-24 baseline | 22.3138 | 5.3926 | 0.7910 |
+
+Linear Regression was retained because it achieved the best test RMSE and R² among the evaluated approaches.
+
+---
+
+## Final Prediction Model
+
+Linear Regression initially generated negative demand predictions, which are not meaningful for the business problem.
+
+A non-negative post-processing rule was therefore applied:
+
+```python
+prediction_nonnegative = max(prediction, 0)
+```
+
+Final metrics after clipping:
+
+| Metric | Final value |
 |---|---:|
-| RMSE | 10.2446 |
-| MAE | 3.3509 |
-| R² | 0.9559 |
+| RMSE | **10.2446** |
+| MAE | **3.3509** |
+| R² | **0.9559** |
+| Negative final predictions | **0** |
 
-Negative demand predictions were clipped to zero because negative taxi demand has no business meaning.
+![Actual vs Predicted Demand](figures/05_ml_actual_vs_predicted.png)
 
-## Dashboard
+The predicted demand follows the main daily patterns observed in the real hourly demand.
 
-The final results were published using **Databricks AI/BI Dashboard**.
+---
 
-The dashboard contains three main views:
+## MLflow Experiment Tracking
 
-1. **NYC Taxi Overview**
-   - Total trips
-   - Total amount
-   - Average fare
-   - Average distance
-   - Hourly demand
-   - Top pickup zones
+ML experiments were tracked with **MLflow**.
 
-2. **Geospatial Analytics**
-   - Spatial demand distribution
-   - Origin–Destination flows
+Tracked runs include:
 
-3. **ML Demand Prediction**
-   - Model performance
-   - Model comparison
-   - Actual vs predicted demand
+- `Baseline_Lag24`
+- `Linear_Regression`
+- `Random_Forest`
+- `GBT`
 
-## Key Business Results
+The experiment stores model metrics and relevant parameters to improve reproducibility and traceability.
 
-Some important findings include:
+---
 
-- Approximately **2.96 million valid trips**
-- Total transaction amount: approximately **$79.41 million**
-- Average trip amount: **$26.80**
-- Average trip distance: **3.65 miles**
-- **Manhattan** dominates pickup activity
-- **JFK Airport** is the most active pickup zone with **145,185 trips**
-- Peak demand occurs around **6 PM**
+## Databricks AI/BI Dashboard
 
-## Technologies
+The final analytical dashboard contains three complementary pages:
+
+### NYC Taxi Overview
+
+Business KPIs including:
+
+- Total trips
+- Total amount
+- Average amount
+- Average trip distance
+- Hourly demand
+- Borough distribution
+- Top pickup zones
+
+### Geospatial Analytics
+
+- Pickup-demand map
+- Borough distribution
+- Main origin–destination flows
+
+### ML Demand Prediction
+
+- Model-performance metrics
+- Model comparison
+- Actual vs predicted hourly demand
+
+---
+
+## Key Results
+
+| Area | Result |
+|---|---|
+| Raw dataset | **2,964,624 trips** |
+| Silver dataset | **2,963,736 valid records** |
+| Quarantine | **888 records** |
+| Data preserved | **≈ 99.97%** |
+| Spark vs MapReduce | **≈ 2.53× faster in the tested workload** |
+| Streaming validation | **50 / 50 events processed** |
+| Taxi Zones indexed | **263** |
+| Final ML RMSE | **10.2446** |
+| Final ML MAE | **3.3509** |
+| Final ML R² | **0.9559** |
+
+---
+
+## Technology Stack
+
+### Cloud
 
 - Microsoft Azure
 - Azure Data Lake Storage Gen2
 - Azure Databricks
+- Azure Event Hubs
+
+### Big Data
+
 - Apache Spark
-- PySpark
 - Spark SQL
-- Delta Lake
-- Unity Catalog
+- Spark Structured Streaming
 - Apache Hadoop
 - HDFS
 - YARN
-- Hadoop MapReduce
-- Azure Event Hubs
-- Kafka API
-- Spark Structured Streaming
+- MapReduce
+- Delta Lake
+
+### Data Governance
+
+- Unity Catalog
+
+### Geospatial
+
 - H3
+- GeoPandas
+- Shapely
+- NYC TLC Taxi Zones
+
+### Machine Learning
+
 - Spark ML
+- Linear Regression
+- Random Forest
+- Gradient-Boosted Trees
 - MLflow
-- Databricks AI/BI
+
+### Languages
+
+- Python
+- PySpark
+- SQL
+
+---
 
 ## Repository Structure
 
@@ -172,67 +393,104 @@ Some important findings include:
 NYC-Yellow-Taxi-BigData-Analytics/
 │
 ├── data/
-│   └── Dataset documentation and samples
+│   └── README.md
 │
 ├── docs/
-│   └── Project documentation and report
+│   └── NYC_Yellow_Taxi_BigData_Report.pdf
 │
 ├── figures/
-│   └── Architecture diagrams and project screenshots
+│   ├── 01_architecture_big_data.png
+│   ├── 02_hadoop_vs_spark.png
+│   ├── 03_streaming_event_hubs.png
+│   ├── 04_geospatial_h3.png
+│   ├── 05_ml_actual_vs_predicted.png
+│   ├── 06_ml_model_comparison_rmse.png
+│   └── README.md
 │
 ├── notebooks/
-│   └── Databricks / PySpark notebooks
-│
-├── sql/
-│   └── Spark SQL analytical queries
-│
-├── src/
-│   └── Python and streaming scripts
+│   ├── 01_bronze_to_silver.ipynb
+│   ├── 05_EventHubs_Structured_Streaming.ipynb
+│   ├── 06_Geospatial_H3_Analysis.ipynb
+│   ├── 07_ML_Demand_Prediction_MLflow.ipynb
+│   └── README.md
 │
 ├── .gitignore
+├── .gitattributes
 └── README.md
 ```
 
+---
+
+## Documentation
+
+The complete technical report is available here:
+
+**[NYC Yellow Taxi Big Data Project Report](docs/NYC_Yellow_Taxi_BigData_Report.pdf)**
+
+Additional visual documentation is available in:
+
+**[Project Figures](figures/)**
+
+Databricks notebooks are available in:
+
+**[Notebooks](notebooks/)**
+
+---
+
 ## FinOps
 
-The project was developed using an **Azure for Students** subscription.
+The project was developed under Azure for Students constraints.
 
-Cost-control practices included:
+Cost-control measures included:
 
-- Small compute resources
-- Serverless compute when appropriate
+- Serverless or limited compute when possible
 - SQL Warehouse auto-stop
-- VM automatic shutdown
-- VM deallocation after experiments
-- Event Hubs deletion after streaming validation
+- Explicit SQL Warehouse shutdown
+- Small Hadoop/Spark VM
+- VM auto-shutdown
+- VM deallocation after benchmarking
+- Limited Event Hubs capacity
+- Event Hubs resource deletion after validation
 
-The documented Azure cost during the monitored period was approximately **$10.34**.
+Azure Cost Management was used to monitor resource consumption. Subscription-level cost values are treated as FinOps context and are not presented as the exact project cost unless filtered exclusively to project resources.
+
+---
 
 ## Limitations
 
-The current version of the project has several limitations:
+The current implementation has several limitations:
 
-- Analysis covers January 2024 only
-- Streaming is a proof-of-concept using 50 replayed historical events
-- Geospatial analysis is performed at Taxi Zone level
-- The Hadoop/Spark benchmark was performed on a small single VM
-- The Machine Learning model requires business post-processing for negative predictions
+- The main analysis covers **January 2024 only**
+- Streaming is a proof of concept using **50 replayed historical events**
+- Geospatial analysis operates at **Taxi Zone level**
+- H3 indexing uses representative points rather than complete polygon coverage
+- Hadoop/Spark benchmarking was performed on a **small single VM**
+- The final Linear Regression model requires non-negative post-processing
+
+---
 
 ## Future Improvements
 
 Possible extensions include:
 
 - Analysis over several months
-- Weather and event data integration
+- Weather and external-event integration
 - Multi-resolution H3 analysis
 - Permanent streaming architecture
 - Additional Machine Learning models
 - Multi-period model validation
+- More advanced forecasting approaches
+- Deployment of predictive services
+
+---
 
 ## Authors
 
-**Hafsa SLASLI** — Repository owner & code implementation  
-**Imane BAHOUH** — Project collaborator
+**Hafsa SLASLI**  
+Repository owner & code implementation
 
-Master Intelligence Artificielle et Technologies Émergentes  
+**Imane BAHOUH**  
+Project collaborator
+
+**Master Intelligence Artificielle et Technologies Émergentes**  
 Faculté des Sciences Appliquées de Nador
