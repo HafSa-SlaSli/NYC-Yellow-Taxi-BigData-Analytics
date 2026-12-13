@@ -500,7 +500,7 @@ Possible extensions include:
 
 ## Authors
 
-**Hafsa SLASLI**  
+**Hafssa SLASLI**  
 Repository owner & code implementation
 
 **Imane BAHOUH**  
