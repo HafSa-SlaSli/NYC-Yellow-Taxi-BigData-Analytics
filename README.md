@@ -415,7 +415,10 @@ NYC-Yellow-Taxi-BigData-Analytics/
 │   └── README.md
 │
 ├── sql/
-│   ├── 01_analysis_queries.sql
+│   ├── 01_Gold_KPI_Summary.sql
+│   ├── 02_Gold_Hourly_Analysis.sql
+│   ├── 03_Gold_Borough_Analysis.sql
+│   ├── 04_Gold_Top_Pickup_Zones.sql
 │   └── README.md
 │
 ├── src/

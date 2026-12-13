@@ -1,19 +1,77 @@
 # SQL Queries
 
-This folder contains the main analytical SQL queries used in the **NYC Yellow Taxi Big Data Analytics** project.
+This folder contains the original analytical SQL queries used in **Azure Databricks SQL** for the NYC Yellow Taxi Big Data Analytics project.
 
-The queries operate on Gold and Machine Learning output tables created in Azure Databricks.
+The queries operate on the Gold analytical tables generated during the project and support the final dashboard and business analysis.
 
-## Included file
+## Files
 
-### `01_analysis_queries.sql`
+### `01_Gold_KPI_Summary.sql`
 
-Contains:
+Returns the main global KPI summary from the Gold KPI table.
 
-- Top 10 pickup zones by number of trips
-- Final Machine Learning evaluation metrics:
-  - RMSE
-  - MAE
-  - R²
+Main indicators include:
 
-The queries are based on the Gold tables generated during the project and are intended to support analytical validation and dashboard reporting.
+- Total number of trips
+- Total amount
+- Average amount
+- Average trip distance
+
+---
+
+### `02_Gold_Hourly_Analysis.sql`
+
+Analyzes taxi demand by pickup hour.
+
+The query returns:
+
+- Pickup hour
+- Total number of trips
+- Average trip distance
+- Average trip duration
+- Average total amount
+
+This query is used to analyze hourly demand patterns.
+
+---
+
+### `03_Gold_Borough_Analysis.sql`
+
+Provides aggregated taxi-trip statistics by pickup borough.
+
+The query returns:
+
+- Pickup borough
+- Total number of trips
+- Average trip distance
+- Average trip duration
+- Average total amount
+- Total amount
+
+This analysis supports borough-level comparison in the final dashboard.
+
+---
+
+### `04_Gold_Top_Pickup_Zones.sql`
+
+Identifies the most active pickup zones.
+
+The query returns:
+
+- Pickup borough
+- Pickup zone
+- Total number of trips
+- Average trip distance
+- Average trip duration
+- Average total amount
+- Total amount
+
+The results are ordered by trip volume to identify the top pickup zones.
+
+---
+
+## Usage
+
+These SQL queries were originally created and executed in **Databricks SQL Editor** using the Gold tables of the project.
+
+They are included here to preserve the original analytical workflow and improve reproducibility.
