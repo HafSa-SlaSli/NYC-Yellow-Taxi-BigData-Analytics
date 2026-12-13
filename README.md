@@ -83,7 +83,7 @@ Delta Table + 5-second windows
 
 The project uses the official **NYC TLC Yellow Taxi Trip Records – January 2024**.
 
-### Initial dataset
+### Initial Dataset
 
 | Metric | Value |
 |---|---:|
@@ -240,7 +240,7 @@ The following approaches were evaluated:
 
 ![Model Comparison](figures/06_ml_model_comparison_rmse.png)
 
-### Raw test performance
+### Raw Test Performance
 
 | Model | RMSE ↓ | MAE ↓ | R² ↑ |
 |---|---:|---:|---:|
@@ -295,7 +295,7 @@ The experiment stores model metrics and relevant parameters to improve reproduci
 
 ## Databricks AI/BI Dashboard
 
-The final analytical dashboard contains three complementary pages:
+The final analytical dashboard contains three complementary pages.
 
 ### NYC Taxi Overview
 
@@ -414,6 +414,13 @@ NYC-Yellow-Taxi-BigData-Analytics/
 │   ├── 07_ML_Demand_Prediction_MLflow.ipynb
 │   └── README.md
 │
+├── sql/
+│   ├── 01_analysis_queries.sql
+│   └── README.md
+│
+├── src/
+│   └── README.md
+│
 ├── .gitignore
 ├── .gitattributes
 └── README.md
@@ -434,6 +441,10 @@ Additional visual documentation is available in:
 Databricks notebooks are available in:
 
 **[Notebooks](notebooks/)**
+
+Analytical SQL queries are available in:
+
+**[SQL Queries](sql/)**
 
 ---
 
